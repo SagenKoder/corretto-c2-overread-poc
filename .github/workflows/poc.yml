@@ -1,12 +1,12 @@
-name: poc
+name: reproduce
 on: [push, workflow_dispatch]
 jobs:
-  poc:
+  reproduce:
     strategy:
       fail-fast: false
       matrix:
         image: ["amazoncorretto:25.0.5", "eclipse-temurin:25-jdk", "eclipse-temurin:26-jdk"]
-        attempt: [1, 2, 3, 4, 5, 6]
+        attempt: [1, 2, 3]
     runs-on: ubuntu-latest
     name: ${{ matrix.image }} (${{ matrix.attempt }})
     steps:
@@ -15,5 +15,5 @@ jobs:
         run: |
           grep -m1 'model name' /proc/cpuinfo
           echo "avx512 flags: $(grep -m1 flags /proc/cpuinfo | tr ' ' '\n' | grep -c avx512)"
-      - name: Run proof
+      - name: Reproduce
         run: docker run --rm -v "$PWD":/w -w /w ${{ matrix.image }} sh run.sh
