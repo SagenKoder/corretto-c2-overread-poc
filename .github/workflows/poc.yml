@@ -5,7 +5,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["amazoncorretto:25.0.5", "eclipse-temurin:25-jdk", "eclipse-temurin:26-jdk"]
+        image: ["eclipse-temurin:8-jdk", "eclipse-temurin:11-jdk", "eclipse-temurin:17-jdk", "eclipse-temurin:21-jdk", "amazoncorretto:25.0.5", "eclipse-temurin:25-jdk", "eclipse-temurin:26-jdk"]
         attempt: [1, 2, 3]
     runs-on: ubuntu-latest
     name: ${{ matrix.image }} (${{ matrix.attempt }})
