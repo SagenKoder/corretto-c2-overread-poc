@@ -6,10 +6,12 @@
 W=$(mktemp -d)
 java -version 2>&1
 grep -m1 'model name' /proc/cpuinfo
-javac -nowarn -d "$W" OverRead.java HeapEdge.java 2>&1 | grep -v -i warning
+javac -nowarn -d "$W" OverRead.java 2>&1 | grep -v -i warning
+javac -nowarn -d "$W" HeapEdge.java >/dev/null 2>&1 || echo "HeapEdge.java needs JDK 11+ (Epsilon GC): skipping Part 1"
 J() { java -cp "$W" "$@" 2>&1 | grep -v -E '^WARNING:'; }
 NI=-XX:CompileCommand=quiet,dontinline,OverRead::f   # f() compiled on its own, the shape seen inside TLS code
 
+if [ -f "$W/HeapEdge.class" ]; then
 echo; echo "== Part 1: crash (Epsilon GC; src byte[13] is the last 32 bytes before an uncommitted PROT_NONE tail)"
 EPS="-XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xms256m -Xmx258m -XX:-EpsilonElasticTLAB -XX:TLABSize=4m -XX:-ResizeTLAB -XX:-CreateCoredumpOnCrash"
 for flags in "-XX:ObjectAlignmentInBytes=8" "-XX:ObjectAlignmentInBytes=16" "-XX:ObjectAlignmentInBytes=16 -XX:-ReduceBulkZeroing"; do
@@ -23,6 +25,7 @@ for flags in "-XX:ObjectAlignmentInBytes=8" "-XX:ObjectAlignmentInBytes=16" "-XX
     echo "   no crash"
   fi
 done
+fi
 
 echo; echo "== Part 2: over-read detector"
 for flags in "-XX:ObjectAlignmentInBytes=8" "-XX:ObjectAlignmentInBytes=16" \
