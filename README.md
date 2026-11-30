@@ -15,14 +15,34 @@ on a 13-byte array for every record. It is not specific to TLS.
 
 ## Affected
 
-| JDK | Over-read with 16-byte alignment | With 8-byte alignment, `-Xint` or `-XX:-ReduceBulkZeroing` |
-|---|---|---|
-| Amazon Corretto 25.0.5.1.2 | yes | never |
-| Eclipse Temurin 25.0.5.1+2 | yes | never |
-| Eclipse Temurin 26.0.2.1+1 | yes | never |
+Every JDK we tested, from 8 to 26 (GitHub-hosted runners, Intel and AMD, 2026-11-30):
+
+| JDK | Crash test, 16-byte alignment | Over-read detector, 16-byte alignment | 8-byte alignment or `-XX:-ReduceBulkZeroing` |
+|---|---|---|---|
+| Temurin 1.8.0_514 | n/a (no Epsilon GC) | 3/3 runs | never |
+| Temurin 11.0.33.1 | n/a (Epsilon placement differs) | 2/3 runs | never |
+| Temurin 17.0.21.1 | 3/3 crashed | 1/3 runs | never |
+| Temurin 21.0.13.1 | 3/3 crashed | 1/3 runs | never |
+| Corretto 25.0.5.1.2 | 9/9 crashed | 0/9 runs | never |
+| Temurin 25.0.5.1+2 | 9/9 crashed | 3/9 runs | never |
+| Temurin 26.0.2.1+1 | 9/9 crashed | 5/9 runs | never |
 
 The bug is in upstream HotSpot C2, not in a vendor patch. It is x86_64; it was seen on Intel and
 AMD CPUs, with both the AVX-512 and the AVX2 versions of the copy stub. It was not seen on aarch64.
+
+### History
+
+- The sizing `countx = (dest_size - dest_off) >> LogBytesPerLong`, with `dest_size = AllocSize` for
+  the no-tail case, is already in the first open-source HotSpot import (openjdk/jdk `8153779ad32`,
+  2007-12-01, then in `opto/library_call.cpp`). The same lines are in `jdk8-b120`.
+- JDK-7173584 (`a56ade07c7b`, 2014, JDK 9) moved the code to `macroArrayCopy.cpp` unchanged.
+  `git log -S'Node* countx = dest_size'` finds no other change up to current master.
+- The over-read became possible with JDK-6916623 (`cc18a50e59c`, 2010-05-27, first in `jdk7-b99`),
+  which added `-XX:ObjectAlignmentInBytes`. Before that, alignment was fixed at 8 bytes, which equals
+  the copy step, so the rounded destination size could not exceed the source. (Inferred from the
+  code, not tested on a pre-2010 JDK.)
+
+So the bug has been reachable since about JDK 7 (2010), whenever `ObjectAlignmentInBytes` is 16 or more.
 
 ## Reproduce
 
@@ -127,18 +147,8 @@ test with the production flags crashed this way in 2 of 2 runs (see [suite](suit
 
 ## Test results
 
-**GitHub-hosted runners** ([workflow](.github/workflows/poc.yml), `run.sh`, 2026-11-30, 9 runners on
-AMD EPYC 7763 (AVX2), 9V45 and 9V74 (AVX-512)):
-
-| JDK | Crash, 16-byte alignment | Crash, 8-byte alignment | Crash, 16-byte + `-XX:-ReduceBulkZeroing` | Over-read detector, 16-byte alignment |
-|---|---|---|---|---|
-| Corretto 25.0.5.1.2 | 3/3 | 0/3 | 0/3 | 0/3 runs |
-| Temurin 25.0.5.1+2 | 3/3 | 0/3 | 0/3 | 2/3 runs |
-| Temurin 26.0.2.1+1 | 3/3 | 0/3 | 0/3 | 1/3 runs |
-
-A second run of 9 runners gave the same crash results (9/9 crashed, 0 controls crashed), also on Intel
-Xeon 6975P-C and 6973P-C. The over-read detector never leaked with 8-byte alignment, `-Xint` or
-`-XX:-ReduceBulkZeroing`. Earlier detector runs also leaked on Intel Xeon 6975P-C, 8573C and 8370C (AVX-512).
+**GitHub-hosted runners**: see [Affected](#affected). Earlier detector runs also leaked on Intel Xeon
+6975P-C, 8573C and 8370C (AVX-512).
 
 **EC2, Corretto 25.0.5.1.2, production flags** ([details](suite/RESULTS-ec2.md)):
 
