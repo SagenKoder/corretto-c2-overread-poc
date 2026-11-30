@@ -29,7 +29,7 @@ AMD CPUs, with both the AVX-512 and the AVX2 versions of the copy stub. It was n
 On any x86_64 Linux host with Docker (about two minutes):
 
 ```
-git clone https://github.com/SagenKoder/corretto-c2-overread-poc && cd corretto-c2-overread-poc
+git clone https://github.com/SagenKoder/hotspot-c2-arraycopy-overread && cd hotspot-c2-arraycopy-overread
 docker run --rm -v "$PWD":/w -w /w amazoncorretto:25.0.5 sh run.sh
 ```
 
