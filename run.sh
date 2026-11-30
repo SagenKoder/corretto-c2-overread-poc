@@ -12,3 +12,9 @@ run -Dalign=16 -XX:ObjectAlignmentInBytes=16 -XX:+UnlockDiagnosticVMOptions -XX:
 run -Dalign=16 -XX:ObjectAlignmentInBytes=16 -XX:UseAVX=2
 run -Dalign=16 -XX:ObjectAlignmentInBytes=16 -XX:-ReduceBulkZeroing
 run -Dalign=16 -XX:ObjectAlignmentInBytes=16 -Xint
+echo "--- f() compiled on its own (not inlined), like copyOfRange inside a bigger method"
+NI=-XX:CompileCommand=quiet,dontinline,OverRead::f
+run $NI -Dalign=8  -XX:ObjectAlignmentInBytes=8
+run $NI -Dalign=16 -XX:ObjectAlignmentInBytes=16
+run $NI -Dalign=16 -XX:ObjectAlignmentInBytes=16 -XX:+UnlockDiagnosticVMOptions -XX:ArrayOperationPartialInlineSize=0
+run $NI -Dalign=16 -XX:ObjectAlignmentInBytes=16 -XX:-ReduceBulkZeroing
