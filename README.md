@@ -12,3 +12,18 @@ when the source array was the last object before an uncommitted G1 region.
 
 Run: `docker run --rm -v "$PWD":/w -w /w amazoncorretto:25.0.5 sh run.sh`
 on an x86_64 host with AVX-512. A non-zero `dst-padding-nonzero` means over-read.
+
+## Results on GitHub-hosted runners (2026-11-30, Corretto 25.0.5.1.2)
+
+"Leak" = the 8 bytes after the source array (the next object's mark word, `0x01`)
+appear in the new array's padding on 999,999 of 1,000,000 compiled calls.
+
+| CPU | align 8 | align 16, default flags | align 16 + `-XX:-ReduceBulkZeroing` | `-Xint` |
+|---|---|---|---|---|
+| Intel Xeon 6975P-C (AVX-512) | clean | **leak** | clean | clean |
+| Intel Xeon Platinum 8573C (AVX-512) | clean | **leak** (1 of 2 runs) | clean | clean |
+| AMD EPYC 9V74 (AVX-512) | clean | clean; **leak** with `ArrayOperationPartialInlineSize=0` and f() not inlined (1 of 3 runs) | clean | clean |
+| AMD EPYC 7763 (AVX2) | clean | **leak** with `UseAVX=2` or `ArrayOperationPartialInlineSize=0` | clean | clean |
+
+Whether a given run leaks depends on C2's inlining and stub choice, which varies run to run.
+It never leaked with 8-byte alignment, in the interpreter, or with `-XX:-ReduceBulkZeroing`.
