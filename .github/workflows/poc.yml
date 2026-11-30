@@ -5,13 +5,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        attempt: [1, 2, 3, 4, 5, 6, 7, 8]
+        image: ["amazoncorretto:25.0.5", "eclipse-temurin:25-jdk", "eclipse-temurin:26-jdk"]
+        attempt: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-latest
+    name: ${{ matrix.image }} (${{ matrix.attempt }})
     steps:
       - uses: actions/checkout@v4
       - name: CPU
         run: |
           grep -m1 'model name' /proc/cpuinfo
           echo "avx512 flags: $(grep -m1 flags /proc/cpuinfo | tr ' ' '\n' | grep -c avx512)"
-      - name: Run proof in Corretto 25.0.5.1.2
-        run: docker run --rm -v "$PWD":/w -w /w amazoncorretto:25.0.5 sh run.sh
+      - name: Run proof
+        run: docker run --rm -v "$PWD":/w -w /w ${{ matrix.image }} sh run.sh
