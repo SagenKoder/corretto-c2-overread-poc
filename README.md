@@ -136,8 +136,9 @@ AMD EPYC 7763 (AVX2), 9V45 and 9V74 (AVX-512)):
 | Temurin 25.0.5.1+2 | 3/3 | 0/3 | 0/3 | 2/3 runs |
 | Temurin 26.0.2.1+1 | 3/3 | 0/3 | 0/3 | 1/3 runs |
 
-The over-read detector never leaked with 8-byte alignment, `-Xint` or `-XX:-ReduceBulkZeroing`.
-Earlier detector runs also leaked on Intel Xeon 6975P-C, 8573C and 8370C (AVX-512).
+A second run of 9 runners gave the same crash results (9/9 crashed, 0 controls crashed), also on Intel
+Xeon 6975P-C and 6973P-C. The over-read detector never leaked with 8-byte alignment, `-Xint` or
+`-XX:-ReduceBulkZeroing`. Earlier detector runs also leaked on Intel Xeon 6975P-C, 8573C and 8370C (AVX-512).
 
 **EC2, Corretto 25.0.5.1.2, production flags** ([details](suite/RESULTS-ec2.md)):
 
