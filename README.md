@@ -27,3 +27,15 @@ appear in the new array's padding on 999,999 of 1,000,000 compiled calls.
 
 Whether a given run leaks depends on C2's inlining and stub choice, which varies run to run.
 It never leaked with 8-byte alignment, in the interpreter, or with `-XX:-ReduceBulkZeroing`.
+
+## Upstream OpenJDK too (run 46504484160)
+
+The same test on Eclipse Temurin (plain OpenJDK builds), 6 runners per image:
+
+| JDK | Runs with a leak, 16-byte alignment | Leak with 8-byte alignment / `-Xint` / `-XX:-ReduceBulkZeroing` |
+|---|---|---|
+| Corretto 25.0.5.1.2 | yes (AMD EPYC 7763, 9V45, 9V74, Intel 8573C) | never |
+| Temurin 25.0.5.1+2 | yes (AMD EPYC 9V74, Intel 8573C) | never |
+| Temurin 26.0.2.1+1 | yes, also with default flags (AMD EPYC 9V45, 9V74, 7763, Intel 8370C) | never |
+
+So the over-read is in upstream OpenJDK HotSpot C2, not a Corretto change, and it is not fixed in JDK 26.0.2.
