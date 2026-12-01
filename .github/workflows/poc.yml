@@ -5,7 +5,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["eclipse-temurin:8-jdk", "eclipse-temurin:11-jdk", "eclipse-temurin:17-jdk", "eclipse-temurin:21-jdk", "amazoncorretto:25.0.5", "eclipse-temurin:25-jdk", "eclipse-temurin:26-jdk"]
+        image: ["eclipse-temurin:8-jdk", "eclipse-temurin:11-jdk", "eclipse-temurin:17-jdk", "eclipse-temurin:21-jdk", "amazoncorretto:25.0.5", "eclipse-temurin:25-jdk", "eclipse-temurin:26-jdk", "eclipse-temurin:27-jdk", "openjdk:28-ea-jdk"]
         attempt: [1, 2, 3]
     runs-on: ubuntu-latest
     name: ${{ matrix.image }} (${{ matrix.attempt }})
@@ -17,3 +17,11 @@ jobs:
           echo "avx512 flags: $(grep -m1 flags /proc/cpuinfo | tr ' ' '\n' | grep -c avx512)"
       - name: Reproduce
         run: docker run --rm -v "$PWD":/w -w /w ${{ matrix.image }} sh run.sh
+      - name: Self-contained test (CopyOfRangeOverRead.java)
+        if: matrix.image != 'eclipse-temurin:8-jdk'
+        run: |
+          F="-XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xms256m -Xmx258m -XX:-EpsilonElasticTLAB -XX:TLABSize=4m -XX:-ResizeTLAB -XX:-CreateCoredumpOnCrash"
+          for a in "-XX:ObjectAlignmentInBytes=16" "-XX:ObjectAlignmentInBytes=8" "-XX:ObjectAlignmentInBytes=16 -XX:-ReduceBulkZeroing"; do
+            echo "== SELFTEST $a"
+            docker run --rm -v "$PWD":/w -w /w ${{ matrix.image }} sh -c "java $F $a -XX:ErrorFile=/tmp/e.log CopyOfRangeOverRead.java 2>&1 | grep -E 'free before|returned'; grep -E '^# v|^siginfo' /tmp/e.log 2>/dev/null" || true
+          done
