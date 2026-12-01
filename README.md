@@ -15,7 +15,7 @@ on a 13-byte array for every record. It is not specific to TLS.
 
 ## Affected
 
-Every JDK we tested, from 8 to 26 (GitHub-hosted runners, Intel and AMD, 2026-11-30):
+Every JDK we tested, from 8 to 28-ea (GitHub-hosted x86_64 runners on 2026-11-30, one aarch64 host on 2026-12-01):
 
 | JDK | Crash test, 16-byte alignment | Over-read detector, 16-byte alignment | 8-byte alignment or `-XX:-ReduceBulkZeroing` |
 |---|---|---|---|
@@ -26,6 +26,9 @@ Every JDK we tested, from 8 to 26 (GitHub-hosted runners, Intel and AMD, 2026-11
 | Corretto 25.0.5.1.2 | 9/9 crashed | 0/9 runs | never |
 | Temurin 25.0.5.1+2 | 9/9 crashed | 3/9 runs | never |
 | Temurin 26.0.2.1+1 | 9/9 crashed | 5/9 runs | never |
+| Corretto 25.0.5.1, aarch64 | 1/1 crashed | 0/1 runs | never |
+| Temurin 27.0.1.1+4, aarch64 | 1/1 crashed | 0/1 runs (run crashed) | never |
+| OpenJDK 28-ea+26, aarch64 | 1/1 crashed | 0/1 runs (run crashed) | never |
 
 The bug is in upstream HotSpot C2, not in a vendor patch, and it is not specific to one CPU type:
 
