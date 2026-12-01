@@ -27,8 +27,12 @@ Every JDK we tested, from 8 to 26 (GitHub-hosted runners, Intel and AMD, 2026-11
 | Temurin 25.0.5.1+2 | 9/9 crashed | 3/9 runs | never |
 | Temurin 26.0.2.1+1 | 9/9 crashed | 5/9 runs | never |
 
-The bug is in upstream HotSpot C2, not in a vendor patch. It is x86_64; it was seen on Intel and
-AMD CPUs, with both the AVX-512 and the AVX2 versions of the copy stub. It was not seen on aarch64.
+The bug is in upstream HotSpot C2, not in a vendor patch, and it is not specific to one CPU type:
+
+- x86_64: seen on Intel and AMD CPUs, with both the AVX-512 and the AVX2 versions of the copy stub.
+- aarch64 (Arm Neoverse-N1, 2026-12-01): the crash test crashed on Corretto 25.0.5.1, Temurin 27.0.1.1
+  and 28-ea+26, in `~StubRoutines::arrayof_jlong_disjoint_arraycopy` with `si_addr` = `src + 32`.
+  No crash with 8-byte alignment or `-XX:-ReduceBulkZeroing`.
 
 ### History
 
@@ -46,7 +50,7 @@ So the bug has been reachable since about JDK 7 (2010), whenever `ObjectAlignmen
 
 ## Reproduce
 
-On any x86_64 Linux host with Docker (about two minutes):
+On any x86_64 or aarch64 Linux host with Docker (about two minutes):
 
 ```
 git clone https://github.com/SagenKoder/hotspot-c2-arraycopy-overread && cd hotspot-c2-arraycopy-overread
